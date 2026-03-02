@@ -1,0 +1,101 @@
+services:
+  a2a-registry:
+    image: python:3.12-slim
+    command: >
+      sh -c "pip install a2a-registry && a2a-registry serve --host 0.0.0.0 --port 9100"
+    ports:
+      - "9100:9100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9100/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  risk-assessor:
+    build:
+      context: .
+      dockerfile: Dockerfile.a2a
+    command: ["python", "-m", "customer_loan_multi_a2a_agents.run_risk_assessor"]
+    ports:
+      - "9201:9201"
+    environment:
+      MULTI_A2A_HOST: "0.0.0.0"
+      MULTI_A2A_REGISTRY_PORT: 9100
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+    volumes:
+      - ~/.aws:/root/.aws:ro
+    depends_on:
+      a2a-registry:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9201/.well-known/agent-card.json"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  credit-check:
+    build:
+      context: .
+      dockerfile: Dockerfile.a2a
+    command: ["python", "-m", "customer_loan_multi_a2a_agents.run_credit_check"]
+    ports:
+      - "9203:9203"
+    environment:
+      MULTI_A2A_HOST: "0.0.0.0"
+      MULTI_A2A_REGISTRY_PORT: 9100
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+    volumes:
+      - ~/.aws:/root/.aws:ro
+    depends_on:
+      a2a-registry:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9203/.well-known/agent-card.json"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  loan-decision:
+    build:
+      context: .
+      dockerfile: Dockerfile.a2a
+    command: ["python", "-m", "customer_loan_multi_a2a_agents.run_loan_decision"]
+    ports:
+      - "9202:9202"
+    environment:
+      MULTI_A2A_HOST: "0.0.0.0"
+      MULTI_A2A_REGISTRY_PORT: 9100
+      MULTI_A2A_RISK_ASSESSOR_PORT: 9201
+      MULTI_A2A_CREDIT_CHECK_PORT: 9203
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+    volumes:
+      - ~/.aws:/root/.aws:ro
+    depends_on:
+      a2a-registry:
+        condition: service_healthy
+      risk-assessor:
+        condition: service_healthy
+      credit-check:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9202/.well-known/agent-card.json"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  default:
+    name: a2a-network

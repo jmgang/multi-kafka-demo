@@ -1,0 +1,27 @@
+[project]
+name = "multi-kafka-demo"
+version = "0.1.0"
+description = "Multi-agent Kafka demos: A2A, Kafka events, Blackboard patterns"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "langchain>=1.2.9",
+    "langchain-aws>=1.2.2",
+    "langchain-openai>=1.1.7",
+    "langgraph>=0.2.36",
+    "pydantic-settings>=2.4.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.30.0",
+    "confluent-kafka>=2.3.0",
+    "faststream[confluent]>=0.5.0",
+    "a2a-sdk[http-server]>=0.2.0",
+    "strands-agents[a2a]>=1.27.0",
+    "a2a-registry>=0.1.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/customer_loan_multi_a2a_agents", "src/kafka_a2a_events", "src/customer_loan_blackboard_multipass"]

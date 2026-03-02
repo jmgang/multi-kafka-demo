@@ -1,0 +1,3 @@
+cust-001|Gold tier customer, prefers SMS, last payment failure due to CVV mismatch.
+cust-002|Silver tier, multiple disputes with merchant "ElectroMart".
+cust-003|High-value traveler, recent call about card verification delays.

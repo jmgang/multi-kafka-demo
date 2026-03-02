@@ -2,6 +2,8 @@
 
 Multi-agent demos showcasing different patterns for agent communication: A2A protocol, Kafka events, and Blackboard architecture.
 
+> Presented at **Kafka Meetup - February 26, 2026**
+
 ## Architecture Overview
 
 ```
